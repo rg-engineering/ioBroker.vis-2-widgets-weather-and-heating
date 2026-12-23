@@ -60,6 +60,11 @@ const pushYAxis = (
     });
 };
 
+const getYAxisOffset = (axes: echarts.YAXisComponentOption[], position: "left" | "right"): number => axes.reduce(
+    (maxOffset, axis) => (axis.position ?? "left") === position ? Math.max(maxOffset, axis.offset ?? 0) : maxOffset,
+    0,
+);
+
 const setDataStructures = async (
     field: RxWidgetInfoAttributesField,
     data: WidgetData,       
@@ -966,7 +971,9 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
                 grid: {
                     show: true,
                     containLabel: true,
-                    top: 60,
+                    left: 40 + getYAxisOffset(yaxis, "left"),
+                    right: 40 + getYAxisOffset(yaxis, "right"),
+                    top: 40,
                     bottom: useSecondDiagram ? 30 : 60,
                     //backgroundColor: "#F5F5F5",
                 },
@@ -978,8 +985,7 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
                     data: legend,
                     orient: "horizontal",
                     right: 10,
-                    top: 25,
-                    // top: "center",
+                    bottom: 0,
                     textStyle: {
                         color: this.state.rxData["legend_text_color"] || "black",
                     }
@@ -1169,7 +1175,9 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
                 grid: {
                     show: true,
                     containLabel: true,
-                    top: 60,
+                    left: 40 + getYAxisOffset(yaxis, "left"),
+                    right: 40 + getYAxisOffset(yaxis, "right"),
+                    top: 30,
                     bottom: 60,
                     //backgroundColor: "#F5F5F5",
                 },
@@ -1181,8 +1189,7 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
                     data: legend,
                     orient: "horizontal",
                     right: 10,
-                    top: 25,
-                    // top: "center",
+                    bottom: 0,
                     textStyle: {
                         color: this.state.rxData["legend_text_color"] || "black",
                     }

@@ -101,7 +101,7 @@ Based on [Pittini's](https://github.com/Pittini/iobroker-heatingcontrol-vis) pro
 
 
 ## Changelog
-### **WORK IN PROGRESS**
+### 1.6.0 (2026-12-23)
 * (@GermanBluefox) Migrated to React 19 and vis-2@2.20.x (vis-2 >= 2.20.0 is required now)
 * (@GermanBluefox) Adapted MUI Grid of WeatherDay and HeatingTimeSchedule widgets to MUI v9 (`size`, `sx`)
 * (René) new widget Room Selector added
@@ -122,13 +122,6 @@ Based on [Pittini's](https://github.com/Pittini/iobroker-heatingcontrol-vis) pro
 ### 1.4.0 (2026-05-26)
 * (René) see #174: unused empty space in weather widget removed
 * (René) dependencies updated
-
-### 1.3.0 (2026-01-03)
-* (René) dependencies updated
-* (René) update echarts@6.0.
-* (H5N1v2) 41 icons for DasWetter@4.x (galeria7)
-* (René) optimisations based on mui@7.x in WeatherDay-widget
-* (René) weather widget shows now min and max temperature (if values available)
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 

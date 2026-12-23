@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "vis-2-widgets-weather-and-heating",
-    "version": "1.5.0",
+    "version": "1.6.0",
     "news": {
+      "1.6.0": {
+        "en": "Migrated to React 19 and vis-2@2.20.x (vis-2 >= 2.20.0 is required now)\nAdapted MUI Grid of WeatherDay and HeatingTimeSchedule widgets to MUI v9 (`size`, `sx`)\nnew widget Room Selector added\ndependencies updated",
+        "de": "Migriert auf React 19 und vis-2 @2 .20.x (vis-2 >= 2.20.0 ist jetzt nötig)\nMUI Grid der Widgets WeatherDay und HeatingTimeSchedule an MUI v9 angepasst (`size`, `sx`)\nneues Widget Room Selector\nAbhängigkeiten aktualisiert",
+        "ru": "Перешел на React 19 и vis-2 @2 .20.x (теперь требуется версия vis-2 >= 2.20.0)\nАдаптированная сетка MUI с виджетами «Погода/День» и «Расписание отопления/времени нагрева» для MUI v9 (`size`, `sx`)\nдобавлен новый виджет Room Selector\nзависимости обновлены",
+        "pt": "Migrou para React 19 e vis-2 @2 .20.x (vis-2 >= 2.20.0 agora)\nAdaptou os widgets MUI Grid of WeatherDay e HeatingTimeSchedule ao MUI v9 (`size`, `sx`)\nnovo widget Room Selector\ndependências atualizadas",
+        "nl": "Gemigreerd naar React 19 en vis-2 @2 .20.x (vis-2 >= 2.20.0 is nu vereist)\nMUI-raster van WeatherDay- en HeatingTimeSchedule-widgets aangepast aan MUI v9 (`size`, `sx`)\nnieuwe widget Room Selector toegevoegd\nafhankelijkheden bijgewerkt",
+        "fr": "Migré vers React 19 et vis-2 @2 .20.x (vis-2 >= 2.20.0 est requis)\nGrid MUI des widgets WeatherDay et HeatingTimeSchedule adapté à MUI v9 (« size », « sx »)\najout du widget Room Selector\ndépendances mises à jour",
+        "it": "Migrato a React 19 e vis-2 @2 .20.x (ora è richiesto vis-2 >= 2.20.0)\nWidget MUI Grid of WeatherDay e HeatingTimeSchedule adattati a MUI v9 (`size`, `sx`)\nnuovo widget Room Selector\ndipendenze aggiornate",
+        "es": "Migró a React 19 y vis-2 @2 .20.x (ahora se necesita vis-2 >= 2.20.0)\nAdaptó los widgets MUI Grid of WeatherDay y HeatingTimeSchedule a MUI v9 (`tamaño`, `sx`)\nnuevo widget Room Selector\ndependencias actualizadas",
+        "pl": "Migracja do React 19 i vis-2 @2 .20.x (vis-2 >= 2.20.0 jest teraz wymagane)\nDostosowana siatka MUI widżetów WeatherDay i HeatingTimeSchedule do MUI v9 (`size`, `sx`)\nDodano nowy widget Wybór pokoju\naktualizacja zależności",
+        "uk": "Перенесено до React 19 та vis-2 @2 .20.x (тепер потрібно vis-2 >= 2.20.0)\nАдаптована сітка MUI WeatherDay і HeatingTimesSchedule віджетів до MUI v9 (`size`, `sx`)\nДодано новий віджет Селектор кімнати\nзалежності оновлені",
+        "zh-cn": "迁移到 React 19 和 vis-2 @2 .20.x（现在需要 vis-2 >= 2.20.0）\n将 MUI Grid of WeatherDay 和 HeatingTimeSchedule 控件改编为 MUI v9（`size'，`sx`）\n添加了新的小工具房间选择器\n依赖关系已更新"
+      },
       "1.5.0": {
         "en": "new widget \"inform landloard\" added, to send messages to landlord\ndependencies updated",
         "de": "neues Widget „Vermieter informieren“ hinzugefügt, um ihn zu benachrichtigen\nAbhängigkeiten aktualisiert",
@@ -80,19 +93,6 @@
         "pl": "* bug fix implementation and dependences updated\n* update to support DasWetter @ 4.x\nznana kwestia: Ikony nie są jeszcze aktualizowane.\n* poprawki oparte na rekomendacji Lint",
         "uk": "* виправлення помилок та залежностей оновлено\n* Оновлення для підтримки DasWetter@4.x\nвідомий питання: Ікони ще не оновлюються.\n* Виправлення на основі рекомендацій Lint",
         "zh-cn": "* 错误修正部署和依赖性更新\n* 更新支持 DasWetter@ 4.x\n已知问题: 图标尚未更新 .\n* 根据Lint建议作出的修改"
-      },
-      "1.1.5": {
-        "en": "dependencies updated and bug fix based on adapter checker and linter",
-        "de": "abhängigkeiten aktualisiert und fehler beheben basierend auf adapter checker und linter",
-        "ru": "обновленные зависимости и исправление ошибок на основе проверки адаптера и linter",
-        "pt": "dependências atualizadas e correção de erros com base no verificador de adaptadores e linter",
-        "nl": "afhankelijkheden bijgewerkt en bug fix op basis van adapter checker en linter",
-        "fr": "les dépendances mises à jour et la correction de bugs basé sur adaptateur checker et linter",
-        "it": "dipendenze aggiornate e correzione di bug in base all'adattatore checker e linter",
-        "es": "dependencias actualizadas y corrección de errores basado en el control de adaptador e interinter",
-        "pl": "uaktualnione zależności i poprawianie błędów w oparciu o sprawdzacz adaptera i linter",
-        "uk": "залежностей, оновлено і виправлення помилок на основі перевірки адаптера і linter",
-        "zh-cn": "基于适配器检查器和linter 的依赖性更新和错误修复"
       }
     },
     "titleLang": {

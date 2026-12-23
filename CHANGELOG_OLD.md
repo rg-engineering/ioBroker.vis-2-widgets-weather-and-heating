@@ -1,10 +1,17 @@
 # Older changes
+## 1.3.0 (2026-01-03)
+* (René) dependencies updated
+* (René) update echarts@6.0.
+* (H5N1v2) 41 icons for DasWetter@4.x (galeria7)
+* (René) optimisations based on mui@7.x in WeatherDay-widget
+* (René) weather widget shows now min and max temperature (if values available)
+
+
 ## 1.2.1 (2025-12-30)
 * (René) bug fix deployment and dependencies updated
 * (René) update to support DasWetter@4.x
 known issue: Icons are not updated yet.
 * (René, copilot) fixes based on Lint recommendation
-
 
 ## 1.1.5 (2025-10-26)
 * (René) dependencies updated and bug fix based on adapter checker and linter

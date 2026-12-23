@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "vis-2-widgets-weather-and-heating",
-    "version": "1.6.0",
+    "version": "1.6.1",
     "news": {
       "1.6.1": {
         "en": "Migrated to React 19 and vis-2@2.20.x (vis-2 >= 2.20.0 is required now)\nAdapted MUI Grid of WeatherDay and HeatingTimeSchedule widgets to MUI v9 (`size`, `sx`)\nnew widget Room Selector added\ndependencies updated",

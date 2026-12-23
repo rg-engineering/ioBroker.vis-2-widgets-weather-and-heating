@@ -40,6 +40,26 @@ const styles: Record<string, CSSProperties> =  {
 
 type OptionDataValue = string | number | Date | null | undefined;
 
+const pushYAxis = (
+    axes: echarts.YAXisComponentOption[],
+    offsets: Map<string, number>,
+    axis: echarts.YAXisComponentOption,
+    showAxisLine: boolean,
+    showGridLines: boolean,
+): void => {
+    const axisIndex = axes.length;
+    const position = axis.position ?? "left";
+    const offset = offsets.get(position) ?? 0;
+    offsets.set(position, offset + 40);
+
+    axes.push({
+        ...axis,
+        offset,
+        axisLine: { ...axis.axisLine, show: showAxisLine },
+        splitLine: { ...axis.splitLine, show: showGridLines && axisIndex === 0 },
+    });
+};
+
 const setDataStructures = async (
     field: RxWidgetInfoAttributesField,
     data: WidgetData,       
@@ -154,6 +174,9 @@ interface StaticRxData {
     datastructure: string;
     headline_color: string;
     legend_text_color: string;
+    legend_visible: boolean;
+    yaxis_axisline_visible: boolean;
+    yaxis_gridlines_visible: boolean;
     xaxis_axisLabel_formatstring: string;
     xaxis_color: string;
     rain_visible: boolean;
@@ -390,6 +413,24 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
                             label: "legend_text_color", // translated field label
                             type: "color",
                             default: "black",
+                        },
+                        {
+                            name: "legend_visible",
+                            label: "legend_visible",
+                            type: "checkbox",
+                            default: true,
+                        },
+                        {
+                            name: "yaxis_axisline_visible",
+                            label: "yaxis_axisline_visible",
+                            type: "checkbox",
+                            default: true,
+                        },
+                        {
+                            name: "yaxis_gridlines_visible",
+                            label: "yaxis_gridlines_visible",
+                            type: "checkbox",
+                            default: true,
                         },
 
                     ],
@@ -716,6 +757,14 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
             const legend: string[] = [];
             const yaxis: echarts.YAXisComponentOption[] = [];
             const series: echarts.SeriesOption[] = [];
+            const yAxisOffsets = new Map<string, number>();
+            const appendYAxis = (axis: echarts.YAXisComponentOption): void => pushYAxis(
+                yaxis,
+                yAxisOffsets,
+                axis,
+                this.state.rxData["yaxis_axisline_visible"] ?? true,
+                this.state.rxData["yaxis_gridlines_visible"] ?? true,
+            );
 
             let cnt = 0;
 
@@ -727,7 +776,7 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
                     rain_yaxispos = "right";
                 }
 
-                yaxis.push({
+                appendYAxis({
                     position: (rain_yaxispos === 'left' || rain_yaxispos === 'right' || rain_yaxispos === 'top' || rain_yaxispos === 'bottom') ? rain_yaxispos : 'right',
                     type: "value",
                     // min max berechnen
@@ -742,6 +791,7 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
                 series.push({
                     name: Generic.t("rain"),
                     type: "bar",
+                    barMinHeight: 1,
                     data: weatherData.rain,
                     color: this.state.rxData["rain_color"] || "blue",
                     yAxisIndex: cnt,
@@ -762,7 +812,7 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
                     temperature_yaxispos = "left";
                 }
                 tempYaxispushed = true;
-                yaxis.push({
+                appendYAxis({
                     position: (temperature_yaxispos === 'left' || temperature_yaxispos === 'right' || temperature_yaxispos === 'top' || temperature_yaxispos === 'bottom') ? temperature_yaxispos : 'left',
                     type: "value",
                     // min max berechnen
@@ -800,7 +850,8 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
                 //nur wenn es noch keine Y Achse für max gibt!!
                 //gleiche Min/Max Werte für beide Temps verwenden 
                 if (!tempYaxispushed) {
-                    yaxis.push({
+                    tempYaxisIndex = cnt;
+                    appendYAxis({
                         position: (temperature_yaxispos === 'left' || temperature_yaxispos === 'right' || temperature_yaxispos === 'top' || temperature_yaxispos === 'bottom') ? temperature_yaxispos : 'left',
                         type: "value",
                         // min max berechnen
@@ -811,18 +862,18 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
                             formatter: "{value} °C",
                         },
                     });
+                    cnt++;
                 }
                 series.push({
                     name: Generic.t("temperature_min"),
                     type: "line",
                     data: weatherData.tempmin,
                     color: this.state.rxData["temperature_min_color"] || "blue",
-                    yAxisIndex: tempYaxisIndex >= 0 ? tempYaxisIndex : cnt,
+                    yAxisIndex: tempYaxisIndex,
                     tooltip: {
                         valueFormatter: (value: OptionDataValue | OptionDataValue[]) => `${Number(value)} °C`,
                     },
                 });
-                cnt++;
             }
 
 
@@ -840,7 +891,7 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
                     clouds_yaxispos = "right";
                 }
 
-                yaxis.push({
+                appendYAxis({
                     position: (clouds_yaxispos === 'left' || clouds_yaxispos === 'right' || clouds_yaxispos === 'top' || clouds_yaxispos === 'bottom') ? clouds_yaxispos : 'left',
                     type: "value",
                     min: CloudMin,
@@ -869,7 +920,7 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
                 console.log("add dummy data");
 
                 legend.push(Generic.t("dummy"));
-                yaxis.push({
+                appendYAxis({
                     position: "left",
                     type: "value",
                     min: 0,
@@ -914,7 +965,8 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
                 },
                 grid: {
                     show: true,
-                    top: 30,
+                    containLabel: true,
+                    top: 60,
                     bottom: useSecondDiagram ? 30 : 60,
                     //backgroundColor: "#F5F5F5",
                 },
@@ -922,9 +974,11 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
                     trigger: "axis",
                 },
                 legend: {
+                    show: this.state.rxData["legend_visible"] ?? true,
                     data: legend,
                     orient: "horizontal",
                     right: 10,
+                    top: 25,
                     // top: "center",
                     textStyle: {
                         color: this.state.rxData["legend_text_color"] || "black",
@@ -995,6 +1049,14 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
             const legend: string[] = [];
             const yaxis: echarts.YAXisComponentOption[] = [];
             const series: echarts.SeriesOption[] = [];
+            const yAxisOffsets = new Map<string, number>();
+            const appendYAxis = (axis: echarts.YAXisComponentOption): void => pushYAxis(
+                yaxis,
+                yAxisOffsets,
+                axis,
+                this.state.rxData["yaxis_axisline_visible"] ?? true,
+                this.state.rxData["yaxis_gridlines_visible"] ?? true,
+            );
 
             let cnt = 0;
 
@@ -1006,7 +1068,7 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
                     rain_yaxispos = "right";
                 }
 
-                yaxis.push({
+                appendYAxis({
                     position: (rain_yaxispos === 'left' || rain_yaxispos === 'right' || rain_yaxispos === 'top' || rain_yaxispos === 'bottom') ? rain_yaxispos : 'right',
                     type: "value",
                     //rain min / max berechnen
@@ -1021,6 +1083,7 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
                 series.push({
                     name: Generic.t("rain"),
                     type: "bar",
+                    barMinHeight: 1,
                     data: weatherData.rain,
                     color: this.state.rxData["rain_color"] || "blue",
                     yAxisIndex: cnt,
@@ -1043,7 +1106,7 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
                     clouds_yaxispos = "right";
                 }
 
-                yaxis.push({
+                appendYAxis({
                     position: (clouds_yaxispos === 'left' || clouds_yaxispos === 'right' || clouds_yaxispos === 'top' || clouds_yaxispos === 'bottom') ? clouds_yaxispos : 'right',
                     type: "value",
                     min: CloudMin,
@@ -1072,7 +1135,7 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
                 console.log("add dummy data");
 
                 legend.push(Generic.t("dummy"));
-                yaxis.push({
+                appendYAxis({
                     position: "left",
                     type: "value",
                     min: 0,
@@ -1105,7 +1168,8 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
                 },
                 grid: {
                     show: true,
-                    top: 30,
+                    containLabel: true,
+                    top: 60,
                     bottom: 60,
                     //backgroundColor: "#F5F5F5",
                 },
@@ -1113,9 +1177,11 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
                     trigger: "axis"
                 },
                 legend: {
+                    show: this.state.rxData["legend_visible"] ?? true,
                     data: legend,
                     orient: "horizontal",
                     right: 10,
+                    top: 25,
                     // top: "center",
                     textStyle: {
                         color: this.state.rxData["legend_text_color"] || "black",

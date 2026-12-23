@@ -8,7 +8,7 @@ describe('vis-2-widgets-weather-and-heating', () => {
         await helper.startIoBroker({
             widgetsSetName: adapterName,
         });
-        await helper.startBrowser(process.env.CI === 'true' ? 'new' : false);
+        await helper.startBrowser(process.env.CI === 'true');
         await helper.createProject();
 
         console.log("adapter to test " + adapterName);

@@ -29,6 +29,9 @@
     "@types/node": "^22.20.8",
     "@iobroker/adapter-dev": "^2.0.0"
   },
+  "overrides": {
+    "@iobroker/legacy-testing": "4.0.2"
+  },
   "files": [
     "admin/",
     "img/",

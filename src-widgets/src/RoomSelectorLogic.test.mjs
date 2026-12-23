@@ -45,7 +45,9 @@ describe("RoomSelector selected room", () => {
 
     it("does not write in edit mode or for empty, invalid, or unconfigured selections", () => {
         const writes = [];
-        const setValue = (oid, value) => { writes.push([oid, value]); };
+        const setValue = (oid, value) => {
+            writes.push([oid, value]);
+        };
 
         writeSelectedRoom("Bad EG", rooms, "selectedRoom", true, setValue);
         writeSelectedRoom("", rooms, "selectedRoom", false, setValue);

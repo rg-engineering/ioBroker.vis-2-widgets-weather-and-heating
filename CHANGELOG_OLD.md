@@ -1,4 +1,10 @@
 # Older changes
+## 1.4.0 (2026-05-26)
+* (René) see #174: unused empty space in weather widget removed
+* (René) dependencies updated
+
+
+
 ## 1.3.0 (2026-01-03)
 * (René) dependencies updated
 * (René) update echarts@6.0.

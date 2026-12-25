@@ -126,7 +126,7 @@ Sends a prioritized message through Email, Telegram, WhatsApp CallMeBot, Signal 
   Placeholder for the next version (at the beginning of the line):
   ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 1.7.0 (2026-12-25)
 * (copilot) #298: Y-axis lines and gridlines are configurable, zero-precipitation values remain visible, and the legend can be hidden.
 * (copilot) #299: Added Brightsky support to the weather chart and day widget with automatic forecast OID mapping.
 
@@ -148,11 +148,6 @@ Sends a prioritized message through Email, Telegram, WhatsApp CallMeBot, Signal 
 * (René) see #264: decimal places for temperature values can now be configured in weather day widget 
 * (René) decimal places for Y axis can now be configured in SourceAnalytics bar graph widget 
 * (René) #263: bug fix to switch color for datepicker in dark mode
-
-### 1.4.0 (2026-05-26)
-* (René) see #174: unused empty space in weather widget removed
-* (René) dependencies updated
-
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 

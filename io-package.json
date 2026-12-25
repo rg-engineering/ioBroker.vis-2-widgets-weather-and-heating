@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "vis-2-widgets-weather-and-heating",
-    "version": "1.6.1",
+    "version": "1.7.0",
     "news": {
+      "1.7.0": {
+        "en": "#298: Y-axis lines and gridlines are configurable, zero-precipitation values remain visible, and the legend can be hidden.\n#299: Added Brightsky support to the weather chart and day widget with automatic forecast OID mapping.",
+        "de": "#298: Y-Achse und Gitter sind konfigurierbar, null-Nullwerte bleiben sichtbar und die Legende kann ausgeblendet werden.\n#299: Das Wetter- und Tages-Widget unterstützt jetzt Brightsky mit OID-Zuordnung.",
+        "ru": "#298: Линии и линии сетки по оси Y можно настраивать, значения нулевых осадков остаются видимыми, а легенду можно скрыть.\n#299: Добавлена поддержка Brightsky в график погоды и виджет дня с автоматическим отображением прогнозов OID.",
+        "pt": "#298: As linhas do eixo Y são configuráveis, os valores de zero precipitação permanecem visíveis e a legenda oculta.\n#299: Adicionado suporte Brightsky ao mapa meteorológico e ao widget de dia com previsão automática.",
+        "nl": "#298: De lijnen en rasterlijnen op de Y-as zijn configureerbaar, de neerslagwaarden zonder neerslag blijven zichtbaar en de legenda kan worden verborgen.\n#299: Brightsky-ondersteuning toegevoegd aan de weerkaart en dagwidget met automatische OID-kaarten voor voorspellingen.",
+        "fr": "#298 : L'axe Y et le quadrillage sont configurables, les valeurs zéro précipitation restent visibles et la légende peut être masquée.\n#299 : Ajout du support Brightsky à la carte météo et au widget journalier avec mappage automatique des OID.",
+        "it": "#298: Le linee e le griglie dell'asse Y sono configurabili, zero precipitazioni e la legenda può essere nascosta.\n#299: Aggiunto il supporto Brightsky al grafico meteo e al widget giornaliero.",
+        "es": "#298: Las líneas y cuadrículas del eje Y se pueden configurar, los valores de precipitación cero permanecen visibles y la leyenda se puede ocultar.\n#299: Se ha añadido Brightsky a la carta meteorológica y al widget de días con mapas OID de previsión automática.",
+        "pl": "#298: Linie osi Y i linie siatki są konfigurowalne, wartości zerowych opadów pozostają widoczne, a legendę można ukryć.\n#299: Dodano obsługę Brightsky do wykresu pogody i widżetu dnia z automatycznym mapowaniem prognozy OID.",
+        "uk": "#298: Лінії осі Y та лінії сітки можна налаштувати, значення нульових опадів залишаються видимими, а легенду можна приховати.\n#299: Додана підтримка Brightsky до графіка погоди та віджету дня з автоматичним відображенням OID прогнозу.",
+        "zh-cn": "#298: Y 轴线和网格线可配置，零降水值保持可见，图例可以隐藏。\n#299: 为具有自动预测 OID 映射功能的天气图和日间小部件添加了 Brightsky 支持。"
+      },
       "1.6.1": {
         "en": "Migrated to React 19 and vis-2@2.20.x (vis-2 >= 2.20.0 is required now)\nAdapted MUI Grid of WeatherDay and HeatingTimeSchedule widgets to MUI v9 (`size`, `sx`)\nnew widget Room Selector added\ndependencies updated",
         "de": "Migriert auf React 19 und vis-2 @2 .20.x (vis-2 >= 2.20.0 ist jetzt nötig)\nMUI Grid der Widgets WeatherDay und HeatingTimeSchedule an MUI v9 angepasst (`size`, `sx`)\nneues Widget Room Selector\nAbhängigkeiten aktualisiert",
@@ -80,19 +93,6 @@
         "pl": "zaktualizowane zależności\nupdate echarts @ 6.0.\n41 ikon dla DasWetter @ 4.x (galeria7)\noptymalizacje oparte na mui @ 7.x w WeatherDay- widget\nwidget pogody pokazuje teraz min i max temperatura (jeśli dostępne wartości)",
         "uk": "оновлені залежності\nоновлення echarts@6.0.\n41 іконки для DasWetter@4.x (галерія7)\nоптимізація на основі mui@7.x в WeatherDay-widget\nвіджет погоди показує в даний час мінімум і максимальну температуру (за наявності значення)",
         "zh-cn": "更新依赖关系\n更新 echarts@ 6.0.\n41 个 DasWetter@ 4.x (galeria7) 的图标\n基于 mui@ 7.x 在天气日- Widget 中的优化\n天气部件现在显示分钟和最大温度( 如果有值的话)"
-      },
-      "1.2.1": {
-        "en": "* bug fix deployment and dependencies updated\n* update to support DasWetter@4.x\nknown issue: Icons are not updated yet.\n* fixes based on Lint recommendation",
-        "de": "* fehlerbehebung bereitstellung und abhängigkeiten aktualisiert\n* Update zur Unterstützung von DasWetter@4.x\nbekannt: Icons werden noch nicht aktualisiert.\n* Korrekturen basierend auf Lint Empfehlung",
-        "ru": "* развертывание исправлений ошибок и обновленные зависимости\n* обновление для поддержки DasWetter@4.x\nизвестный вопрос: Иконки пока не обновляются.\n* исправления, основанные на рекомендации Lint",
-        "pt": "* correção de erros implantação e dependências atualizadas\n* atualização para suportar DasWitter@4.x\nnúmero conhecido: Os ícones ainda não estão actualizados.\n* correções baseadas na recomendação Lint",
-        "nl": "* bug repareren implementatie en afhankelijkheden bijgewerkt\n* update om DasWetter@4.x te ondersteunen\nbekend probleem: Pictogrammen zijn nog niet bijgewerkt.\n* fixes gebaseerd op Lint aanbeveling",
-        "fr": "* bug correction du déploiement et des dépendances mises à jour\n* mise à jour pour soutenir DasWetter@4.x\nnuméro connu: Les icônes ne sont pas encore mises à jour.\n* corrections fondées sur la recommandation Lint",
-        "it": "* bug fix distribuzione e dipendenze aggiornate\n* aggiornamento per supportare DasWetter@4.x\nproblema noto: Le icone non sono ancora aggiornate.\n* correzioni basate su raccomandazione Lint",
-        "es": "* instalación de errores y dependencias actualizadas\n* actualización para apoyar DasWetter@4.x\ncuestión conocida: Aún no se actualizan los iconos.\n* fijaciones basadas en la recomendación Lint",
-        "pl": "* bug fix implementation and dependences updated\n* update to support DasWetter @ 4.x\nznana kwestia: Ikony nie są jeszcze aktualizowane.\n* poprawki oparte na rekomendacji Lint",
-        "uk": "* виправлення помилок та залежностей оновлено\n* Оновлення для підтримки DasWetter@4.x\nвідомий питання: Ікони ще не оновлюються.\n* Виправлення на основі рекомендацій Lint",
-        "zh-cn": "* 错误修正部署和依赖性更新\n* 更新支持 DasWetter@ 4.x\n已知问题: 图标尚未更新 .\n* 根据Lint建议作出的修改"
       }
     },
     "titleLang": {

@@ -5,7 +5,7 @@ import type {
     VisRxWidgetState,
 } from '@iobroker/types-vis-2';
 import Generic from "./Generic";
-import { MenuItem, TextField, InputLabel } from "@mui/material";
+import { MenuItem, TextField } from "@mui/material";
 import { getSelectedRoom, parseRooms, writeSelectedRoom } from "./RoomSelectorLogic";
 
 const styles: Record<string, CSSProperties> = {

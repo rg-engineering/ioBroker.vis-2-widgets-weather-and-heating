@@ -100,6 +100,9 @@ const formatBrightskyTime = (value: unknown, isBrightsky: boolean): string | und
     if (value === null || value === undefined) {
         return undefined;
     }
+    if (typeof value !== "string" && typeof value !== "number") {
+        return undefined;
+    }
     if (!isBrightsky) {
         return String(value);
     }

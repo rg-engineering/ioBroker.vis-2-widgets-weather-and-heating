@@ -29,8 +29,10 @@
 
 ## weather
 
-This vis-2-widget shows weather forecast data from DasWetter.com or weatherunderground.
-You need DasWetter-Adapter or weatherunderground-Adapter running on your system.
+This vis-2-widget shows weather forecast data from DasWetter.com, weatherunderground, or Brightsky.
+You need the adapter matching the selected weather instance to be running on your system.
+
+For Brightsky, select the Brightsky instance in the widget settings. The weather chart uses the available daily or hourly forecast slots; the day widget supports the available daily forecast fields. Hourly precipitation is shown in mm/h, daily precipitation in mm.
 
 ### weather
 ![widget_weather.png](./doc/widget_weather.png)
@@ -103,6 +105,7 @@ The widget can send a message through an Email, Telegram, WhatsApp CallMeBot, Si
 -->
 ### **WORK IN PROGRESS**
 * (copilot) #298: Y-axis lines and gridlines are configurable, zero-precipitation values remain visible, and the legend can be hidden.
+* (copilot) #299: Added Brightsky support to the weather chart and day widget with automatic forecast OID mapping.
 
 ### 1.6.1 (2026-12-23)
 * (@GermanBluefox) Migrated to React 19 and vis-2@2.20.x (vis-2 >= 2.20.0 is required now)

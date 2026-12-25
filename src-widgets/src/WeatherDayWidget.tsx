@@ -9,7 +9,8 @@ import type {
     VisRxWidgetProps,
     WidgetData,
     VisRxWidgetState,
-    RxWidgetInfoAttributesField
+    RxWidgetInfoAttributesField,
+    RxWidgetInfoFieldChangeHandler
 } from '@iobroker/types-vis-2';
 //import type { LegacyConnection } from '@iobroker/adapter-react-v5';
 
@@ -70,25 +71,71 @@ const icons_wind_Beaufort = importAllImages(import.meta.glob('./assets/icons/vie
 // moon icons
 const icons_moon = importAllImages(import.meta.glob('./assets/icons/luna-moon/*.png', { eager: true }));
 
+type WidgetSocket = Parameters<RxWidgetInfoFieldChangeHandler>[3];
 
+const brightSkyConditionIcons: Record<string, number> = {
+    dry: 1,
+    cloudy: 3,
+    fog: 4,
+    rain: 10,
+    sleet: 15,
+    snow: 18,
+    hail: 16,
+    thunderstorm: 13,
+};
 
+const mapBrightskyConditionToIcon = (condition: unknown): number | undefined => {
+    if (typeof condition !== "string") {
+        return undefined;
+    }
+    return brightSkyConditionIcons[condition.toLowerCase()];
+};
+
+const formatBrightskyDate = (value: string | number): string => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString();
+};
+
+const formatBrightskyTime = (value: unknown, isBrightsky: boolean): string | undefined => {
+    if (value === null || value === undefined) {
+        return undefined;
+    }
+    if (!isBrightsky) {
+        return String(value);
+    }
+    if (typeof value === "number" || (typeof value === "string" && /^\d{4}-\d{2}-\d{2}T/.test(value))) {
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? undefined : date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+    }
+    return String(value);
+};
 
 const setDataStructures = async (
     field: RxWidgetInfoAttributesField,
     data: WidgetData,
     changeData: (newData: WidgetData) => void,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    socket: any
-    // eslint-disable-next-line @typescript-eslint/require-await
+    socket: WidgetSocket,
 ): Promise<void> => {
 
     console.log(`set new datastructure instance ${data["instance"]} ${data["location"]}`);
 
-    const instance = data["instance"] || "DasWetter.0";
-    const day2show = data["day2show"] || "0";
-    const location = data["location"] || "Location_2"
+    const instance = typeof data["instance"] === "string" && data["instance"] ? data["instance"] : "DasWetter.0";
+    const adapter = instance.split(".")[0].toLowerCase();
+    const day2show = adapter === "brightsky"
+        ? data["day2showBrightsky"] || data["day2show"] || "0"
+        : data["day2show"] || "0";
+    const dayIndex = Number(day2show);
+    const location = data["location"] || "Location_2";
+    const oidFields = [
+        "oid_dayname", "oid_date", "oid_temp_max", "oid_temp_min", "oid_symbol_description", "oid_symbol",
+        "oid_wind_symbol", "oid_wind_value", "oid_windgusts_value", "oid_sunshine_duration", "oid_moon_symbol",
+        "oid_moon_in", "oid_moon_out", "oid_moon_illumination", "oid_sun_in", "oid_sun_out",
+    ];
+    for (const oidField of oidFields) {
+        data[oidField] = "";
+    }
 
-    if (instance && instance.length > 0 && instance.includes("daswetter") && location && day2show) {
+    if (adapter === "daswetter" && Number.isInteger(dayIndex) && dayIndex >= 0 && dayIndex < 5 && location) {
         const instance_part = instance;
         //const datastructure_part = datastructure;
         const location_part = location;
@@ -157,6 +204,25 @@ const setDataStructures = async (
 
 
         */
+    } else if (adapter === "brightsky" && Number.isInteger(dayIndex) && dayIndex >= 0 && dayIndex < 7) {
+        const index = dayIndex.toString().padStart(2, "0");
+        const forecast = `${instance}.daily.${index}`;
+        const timestamp = await socket.getObject(`${forecast}.timestamp`);
+        if (timestamp) {
+            data["oid_dayname"] = `${forecast}.dayName_long`;
+            data["oid_date"] = `${forecast}.timestamp`;
+            data["oid_temp_max"] = `${forecast}.temperature_max`;
+            data["oid_temp_min"] = `${forecast}.temperature_min`;
+            data["oid_symbol_description"] = `${forecast}.conditionUI`;
+            data["oid_symbol"] = `${forecast}.condition`;
+            data["oid_wind_value"] = `${forecast}.wind_speed`;
+            data["oid_windgusts_value"] = `${forecast}.wind_gust_speed`;
+            data["oid_moon_in"] = `${forecast}.moonrise`;
+            data["oid_moon_out"] = `${forecast}.moonset`;
+            data["oid_moon_illumination"] = `${forecast}.moon_illumination`;
+            data["oid_sun_in"] = `${forecast}.sunrise`;
+            data["oid_sun_out"] = `${forecast}.sunset`;
+        }
     }
 
     changeData(data);
@@ -167,7 +233,8 @@ interface StaticRxData {
     widgetTitle: string;
     instance: string; // name of instance, e.g. daswetter.0
     //datastructure: string; // name of datastructure, e.g. NextDaysDetailed
-    day2show: string; // day to show, e.g. 0 for today, 1 for tomorrow, etc.
+    day2show: string; // selected day for weather adapters with a five-day forecast
+    day2showBrightsky: string; // selected daily forecast slot for Brightsky
     iconset: string; // iconset to use, e.g. galeria1, galeria2, etc.
     windiconset: string; // wind iconset to use, e.g. galeria1, galeria2, Beaufort
     oid_dayname: string; // OID for day name, e.g. daswetter.0.NextHours.Location_1.Day_1.day_name
@@ -233,7 +300,7 @@ export default class WeatherDayWidget extends Generic<StaticRxData, StaticState>
                             name: "instance",    // name in data structure
                             label: "instance", // translated field label
                             type: "instance",
-                            adapter: ["daswetter", "weatherunderground"].join(","),
+                            adapter: ["daswetter", "weatherunderground", "brightsky"].join(","),
                             default: "daswetter.0",
                             onChange: setDataStructures,
                         },
@@ -243,6 +310,7 @@ export default class WeatherDayWidget extends Generic<StaticRxData, StaticState>
                             type: "text",
                             default: "location_1",
                             tooltip: "location part of OID to auto complete OID settings",
+                            hidden: "!data.instance || !data.instance.includes('daswetter')",
                             onChange: setDataStructures,
                         },
 
@@ -270,32 +338,35 @@ export default class WeatherDayWidget extends Generic<StaticRxData, StaticState>
                         },
                         */
                         {
-                            name: "day2show",    // name in data structure
-                            label: "day2show", // translated field label
+                            name: "day2show",
+                            label: "day2show",
                             type: "select",
                             options: [
-                                {
-                                    value: "0",
-                                    label: "day2show_today"
-                                },
-                                {
-                                    value: "1",
-                                    label: "day2show_today+1"
-                                },
-                                {
-                                    value: "2",
-                                    label: "day2show_today+2"
-                                },
-                                {
-                                    value: "3",
-                                    label: "day2show_today+3"
-                                },
-                                {
-                                    value: "4",
-                                    label: "day2show_today+4"
-                                },
+                                { value: "0", label: "day2show_today" },
+                                { value: "1", label: "day2show_today+1" },
+                                { value: "2", label: "day2show_today+2" },
+                                { value: "3", label: "day2show_today+3" },
+                                { value: "4", label: "day2show_today+4" },
                             ],
                             default: "0",
+                            hidden: "data.instance && data.instance.includes('brightsky')",
+                            onChange: setDataStructures,
+                        },
+                        {
+                            name: "day2showBrightsky",
+                            label: "day2show",
+                            type: "select",
+                            options: [
+                                { value: "0", label: "day2show_today" },
+                                { value: "1", label: "day2show_today+1" },
+                                { value: "2", label: "day2show_today+2" },
+                                { value: "3", label: "day2show_today+3" },
+                                { value: "4", label: "day2show_today+4" },
+                                { value: "5", label: "day2show_today+5" },
+                                { value: "6", label: "day2show_today+6" },
+                            ],
+                            default: "0",
+                            hidden: "!data.instance || !data.instance.includes('brightsky')",
                             onChange: setDataStructures,
                         },
 
@@ -522,21 +593,25 @@ export default class WeatherDayWidget extends Generic<StaticRxData, StaticState>
 
         const iconlabelset = this.state.rxData["iconset"];
         const windiconlabelset = this.state.rxData["windiconset"];
+        const isBrightsky = this.state.rxData["instance"].toLowerCase().includes("brightsky");
 
         //weather symbol
-        const weather_icon = this.state.values[`${this.state.rxData["oid_symbol"]}.val`];
+        const rawWeatherIcon = this.state.values[`${this.state.rxData["oid_symbol"]}.val`];
+        const weather_icon = isBrightsky ? mapBrightskyConditionToIcon(rawWeatherIcon) : rawWeatherIcon;
 
-        let src_icon_weather = null;
+        let src_icon_weather: string | null = null;
         let src_icon_weather_name = "";
 
         //const tobj = Object.fromEntries(icons_weather_galeria1);
         //const tjson = JSON.stringify(tobj);
         //console.warn("icons_weather_galeria1 " + tjson);
 
-        let weatherimage = icons_weather_galeria1["1"];
+        let weatherimage: string | undefined = isBrightsky ? undefined : icons_weather_galeria1["1"];
 
-        src_icon_weather = weatherimage;
-        src_icon_weather_name = weatherimage;
+        if (!isBrightsky) {
+            src_icon_weather = weatherimage ?? null;
+            src_icon_weather_name = weatherimage ?? "";
+        }
 
         //console.warn("1111");
 
@@ -667,26 +742,35 @@ export default class WeatherDayWidget extends Generic<StaticRxData, StaticState>
 
         //================
 
-        const date = this.state.values[`${this.state.rxData["oid_date"]}.val`];
+        const dayName = this.state.values[`${this.state.rxData["oid_dayname"]}.val`];
+        const rawDate = this.state.values[`${this.state.rxData["oid_date"]}.val`];
+        const date = isBrightsky && (typeof rawDate === "string" || typeof rawDate === "number")
+            ? formatBrightskyDate(rawDate)
+            : rawDate;
 
-        const sundurationval = (this.state.values[`${this.state.rxData["oid_sunshine_duration"]}.val`]);
+        const sundurationval = this.state.values[`${this.state.rxData["oid_sunshine_duration"]}.val`];
+        const sundurationNumber = sundurationval === null || sundurationval === undefined || sundurationval === "" ? null : Number(sundurationval);
+        const sunduration = sundurationNumber !== null && Number.isFinite(sundurationNumber) ? sundurationNumber : null;
 
-        let sunduration = 0;
-        if (sundurationval) {
-            sunduration = Number(sundurationval);
-            console.log(`sunduration ${sunduration} ${typeof sunduration}`);
-        }
+        const moon_in = formatBrightskyTime(this.state.values[`${this.state.rxData["oid_moon_in"]}.val`], isBrightsky);
+        const moon_out = formatBrightskyTime(this.state.values[`${this.state.rxData["oid_moon_out"]}.val`], isBrightsky);
+        const moon_illumination = this.state.values[`${this.state.rxData["oid_moon_illumination"]}.val`];
 
-        const moon_in = (this.state.values[`${this.state.rxData["oid_moon_in"]}.val`]);
-        const moon_out = (this.state.values[`${this.state.rxData["oid_moon_out"]}.val`]);
-        const moon_illumination = (this.state.values[`${this.state.rxData["oid_moon_illumination"]}.val`]);
+        const sun_in = formatBrightskyTime(this.state.values[`${this.state.rxData["oid_sun_in"]}.val`], isBrightsky);
+        const sun_out = formatBrightskyTime(this.state.values[`${this.state.rxData["oid_sun_out"]}.val`], isBrightsky);
+        const windValue = this.state.values[`${this.state.rxData["oid_wind_value"]}.val`];
+        const windGustValue = this.state.values[`${this.state.rxData["oid_windgusts_value"]}.val`];
 
-        const sun_in = (this.state.values[`${this.state.rxData["oid_sun_in"]}.val`]);
-        const sun_out = (this.state.values[`${this.state.rxData["oid_sun_out"]}.val`]);
-
-        this.DecimalPlaces4Temps = this.state.rxData["decimalplaces4Temp"] !== undefined ? this.state.rxData["decimalplaces4Temp"] : 2;   
-        const MaxTemp = this.format2Number(this.state.values[`${this.state.rxData["oid_temp_max"]}.val`]);
-        const MinTemp = this.format2Number(this.state.values[`${this.state.rxData["oid_temp_min"]}.val`]);
+        this.DecimalPlaces4Temps = this.state.rxData["decimalplaces4Temp"] !== undefined ? this.state.rxData["decimalplaces4Temp"] : 2;
+        const formatTemperature = (value: unknown): number | null => {
+            if (value === null || value === undefined || value === "") {
+                return null;
+            }
+            const numericValue = Number(value);
+            return Number.isFinite(numericValue) ? this.format2Number(numericValue) : null;
+        };
+        const MaxTemp = formatTemperature(this.state.values[`${this.state.rxData["oid_temp_max"]}.val`]);
+        const MinTemp = formatTemperature(this.state.values[`${this.state.rxData["oid_temp_min"]}.val`]);
 
         const content = <div
             ref={this.refCardContent}
@@ -699,32 +783,39 @@ export default class WeatherDayWidget extends Generic<StaticRxData, StaticState>
                 spacing={0.5}
                 sx={{ alignItems: "center", justifyContent: "center" }}
             >
-                <Grid size={12} >
-                    <div>
-                        <p>{this.state.values[`${this.state.rxData["oid_dayname"]}.val`]}</p>
-                        <p>{date}</p>
-                    </div>
-                </Grid>
-                <Grid size={6} >
-                    <div>
-                        <img src={src_icon_weather} alt={src_icon_weather_name} ></img>
-                    </div>
-                </Grid>
-                <Grid size={6}>
-                    <div style={{ fontSize: "small" }}>
-                        <p>{Generic.t("max")} {MaxTemp} °C</p>
-                        <p>{Generic.t("min")} {MinTemp} °C</p>
-                    </div>
-                </Grid>
+                {(dayName !== null && dayName !== undefined) || (date !== null && date !== undefined) ? (
+                    <Grid size={12}>
+                        <div>
+                            {dayName !== null && dayName !== undefined ? <p>{dayName}</p> : null}
+                            {date !== null && date !== undefined ? <p>{date}</p> : null}
+                        </div>
+                    </Grid>
+                ) : null}
+                {src_icon_weather !== null ? (
+                    <Grid size={6}>
+                        <div>
+                            <img src={src_icon_weather} alt={src_icon_weather_name}></img>
+                        </div>
+                    </Grid>
+                ) : null}
+                {(MaxTemp !== null || MinTemp !== null) ? (
+                    <Grid size={src_icon_weather !== null ? 6 : 12}>
+                        <div style={{ fontSize: "small" }}>
+                            {MaxTemp !== null ? <p>{Generic.t("max")} {MaxTemp} °C</p> : null}
+                            {MinTemp !== null ? <p>{Generic.t("min")} {MinTemp} °C</p> : null}
+                        </div>
+                    </Grid>
+                ) : null}
 
-                <Grid size={12}>
-                    <div>
-                        <p>{this.state.values[`${this.state.rxData["oid_symbol_description"]}.val`]}</p>
-                    </div>
-                </Grid>
+                {this.state.values[`${this.state.rxData["oid_symbol_description"]}.val`] != null ? (
+                    <Grid size={12}>
+                        <div>
+                            <p>{this.state.values[`${this.state.rxData["oid_symbol_description"]}.val`]}</p>
+                        </div>
+                    </Grid>
+                ) : null}
 
-
-                {
+                {(windValue != null || windGustValue != null) ? (
                     src_icon_wind != null ? (
                         <div>
                             <Grid size={6}>
@@ -734,57 +825,55 @@ export default class WeatherDayWidget extends Generic<StaticRxData, StaticState>
                             </Grid>
                             <Grid size={6}>
                                 <div style={{ fontSize: "small" }}>
-                                    <p>{Generic.t("Wind")} {this.state.values[`${this.state.rxData["oid_wind_value"]}.val`]} km/h</p>
-                                    <p>{Generic.t("WindGusts")} {this.state.values[`${this.state.rxData["oid_windgusts_value"]}.val`]} km/h</p>
+                                    {windValue != null ? <p>{Generic.t("Wind")} {windValue} km/h</p> : null}
+                                    {windGustValue != null ? <p>{Generic.t("WindGusts")} {windGustValue} km/h</p> : null}
                                 </div>
-
                             </Grid>
                         </div>
                     ) : (
                         <Grid size={12}>
                             <div style={{ fontSize: "small" }}>
-                                <p>{Generic.t("Wind")} {this.state.values[`${this.state.rxData["oid_wind_value"]}.val`]} km/h</p>
-                                <p>{Generic.t("WindGusts")} {this.state.values[`${this.state.rxData["oid_windgusts_value"]}.val`]} km/h</p>
+                                {windValue != null ? <p>{Generic.t("Wind")} {windValue} km/h</p> : null}
+                                {windGustValue != null ? <p>{Generic.t("WindGusts")} {windGustValue} km/h</p> : null}
                             </div>
                         </Grid>
                     )
-                }
+                ) : null}
 
-                <Grid size={12}>
-                    <div style={{ fontSize: "small" }}>
-                        <p>{Generic.t("sun")} {sunduration} h</p>
-                    </div>
-                </Grid>
+                {sunduration !== null ? (
+                    <Grid size={12}>
+                        <div style={{ fontSize: "small" }}>
+                            <p>{Generic.t("sun")} {sunduration} h</p>
+                        </div>
+                    </Grid>
+                ) : null}
 
 
 
                 {/* Ergänzung: Sonnen- und Mondzeiten anzeigen, nur wenn Werte vorhanden */}
                 {
-                    (sun_in || sun_out || moon_in || moon_out || moon_illumination) ? (
-
+                    (sun_in != null || sun_out != null || moon_in != null || moon_out != null || moon_illumination != null) ? (
                         <Grid size={12} style={{ fontSize: "small" }}>
                             <div style={{ display: "flex", justifyContent: "center", gap: "1rem", flexWrap: "wrap" }}>
                                 {
-                                    (sun_in || sun_out) ? (
+                                    (sun_in != null || sun_out != null) ? (
                                         <div style={{ textAlign: "left", minWidth: "150px" }}>
-                                            {sun_in ? <p style={{ margin: 0 }}>🌅 {Generic.t("sunrise")} {sun_in}</p> : null}
-                                            {sun_out ? <p style={{ margin: 0 }}>🌇 {Generic.t("sunset")} {sun_out}</p> : null}
+                                            {sun_in != null ? <p style={{ margin: 0 }}>🌅 {Generic.t("sunrise")} {sun_in}</p> : null}
+                                            {sun_out != null ? <p style={{ margin: 0 }}>🌇 {Generic.t("sunset")} {sun_out}</p> : null}
                                         </div>
                                     ) : null
                                 }
-
                                 {
-                                    (moon_in || moon_out || moon_illumination) ? (
+                                    (moon_in != null || moon_out != null || moon_illumination != null) ? (
                                         <div style={{ textAlign: "left", minWidth: "150px" }}>
-                                            {moon_in ? <p style={{ margin: 0 }}>🌙 {Generic.t("moonrise")} {moon_in}</p> : null}
-                                            {moon_out ? <p style={{ margin: 0 }}>🌘 {Generic.t("moonset")} {moon_out}</p> : null}
-                                            {moon_illumination ? <p style={{ margin: 0 }}>🔆 {Generic.t("moonIllumination")} {moon_illumination}{typeof moon_illumination === "number" ? " %" : ""}</p> : null}
+                                            {moon_in != null ? <p style={{ margin: 0 }}>🌙 {Generic.t("moonrise")} {moon_in}</p> : null}
+                                            {moon_out != null ? <p style={{ margin: 0 }}>🌘 {Generic.t("moonset")} {moon_out}</p> : null}
+                                            {moon_illumination != null ? <p style={{ margin: 0 }}>🔆 {Generic.t("moonIllumination")} {moon_illumination}{typeof moon_illumination === "number" ? " %" : ""}</p> : null}
                                         </div>
                                     ) : null
                                 }
                             </div>
                         </Grid>
-
                     ) : null
                 }
                 {

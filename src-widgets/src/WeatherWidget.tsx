@@ -7,7 +7,8 @@ import type {
     VisRxWidgetProps,
     WidgetData,
     VisRxWidgetState,
-    RxWidgetInfoAttributesField
+    RxWidgetInfoAttributesField,
+    RxWidgetInfoFieldChangeHandler
 } from '@iobroker/types-vis-2';
 //import type { LegacyConnection } from '@iobroker/adapter-react-v5';
 
@@ -65,106 +66,124 @@ const getYAxisOffset = (axes: echarts.YAXisComponentOption[], position: "left" |
     0,
 );
 
+type WidgetSocket = Parameters<RxWidgetInfoFieldChangeHandler>[3];
+
+const countBrightskySlots = async (
+    socket: WidgetSocket,
+    instance: string,
+    branch: "daily" | "hourly",
+    limit: number,
+): Promise<number> => {
+    let count = 0;
+    for (; count < limit; count++) {
+        const index = count.toString().padStart(2, "0");
+        const timestamp = await socket.getObject(`${instance}.${branch}.${index}.timestamp`);
+        if (!timestamp) {
+            break;
+        }
+    }
+    return count;
+};
+
 const setDataStructures = async (
     field: RxWidgetInfoAttributesField,
-    data: WidgetData,       
+    data: WidgetData,
     changeData: (newData: WidgetData) => void,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    socket: any,
-    //index?: number,
-    // eslint-disable-next-line @typescript-eslint/require-await
+    socket: WidgetSocket,
 ): Promise<void> => {
-    console.log(`set new datastructure instance ${data["instance"]} ${data["datastructure"]}` );
+    console.log(`set new datastructure instance ${data["instance"]} ${data["datastructure"]}`);
 
-    const instance = data["instance"] || "DasWetter.0";
-    const location = data["location"] || "location_2"
-    let max_days = 5;
-    let max_periods = 8;
+    const instance = typeof data["instance"] === "string" && data["instance"] ? data["instance"] : "DasWetter.0";
+    const adapter = instance.split(".")[0].toLowerCase();
+    const location = data["location"] || "location_2";
+    const maxDays = 7;
     let cnt = 1;
 
-    // if DasWettter
-    if (data["instance"].includes("daswetter")) {
+    for (let day = 1; day <= maxDays; day++) {
+        data[`oid_general_day_${day}`] = "";
+    }
+    for (let period = 1; period <= 36; period++) {
+        data[`oid_rain_${period}`] = "";
+        data[`oid_temp_max_${period}`] = "";
+        data[`oid_temp_min_${period}`] = "";
+        data[`oid_cloud_${period}`] = "";
+        data[`oid_time_${period}`] = "";
+        data[`oid_chancerain_${period}`] = "";
+    }
+
+    if (adapter === "daswetter") {
         if (data["datastructure"] !== "ForecastDaily" && data["datastructure"] !== "ForecastHourly") {
             data["datastructure"] = "ForecastDaily";
         }
 
-        const instance_part = instance;
-        const location_part = location;
-
         if (data["datastructure"] === "ForecastDaily") {
-            //max_periods = 1;
-            max_days = 5;
-            for (let d = 1; d <= max_days; d++) {
-                data[`oid_general_day_${d}`] = `${instance_part}.${location_part}.ForecastDaily.Day_${d}.date`;
-
-                //for (let p = 1; p <= max_periods; p++) {
-                data[`oid_rain_${cnt}`] = `${instance_part}.${location_part}.ForecastDaily.Day_${d}.Rain`;
-                data[`oid_temp_max_${cnt}`] = `${instance_part}.${location_part}.ForecastDaily.Day_${d}.Temperature_Max`;
-                data[`oid_temp_min_${cnt}`] = `${instance_part}.${location_part}.ForecastDaily.Day_${d}.Temperature_Min`;
-                data[`oid_cloud_${cnt}`] = "";
-                data[`oid_time_${cnt}`] = "";
-                cnt++;
-                //}
-            }
-        } else if (data["datastructure"] === "ForecastHourly") {
-            max_periods = 24;
-            //max_days = 1;
-            //for (let d = 1; d <= max_days; d++) {
-            data[`oid_general_day_1`] = `${instance_part}.${location_part}.ForecastDaily.Day_1.date`;
-
-            for (let p = 1; p <= max_periods; p++) {
-                data[`oid_rain_${cnt}`] = `${instance_part}.${location_part}.ForecastHourly.Hour_${p}.rain`;
-                data[`oid_temp_max_${cnt}`] = `${instance_part}.${location_part}.ForecastHourly.Hour_${p}.temperature`;
-                data[`oid_temp_min_${cnt}`] = "";
-                data[`oid_cloud_${cnt}`] = `${instance_part}.${location_part}.ForecastHourly.Hour_${p}.clouds`;
-                data[`oid_time_${cnt}`] = `${instance_part}.${location_part}.ForecastHourly.Hour_${p}.end`;
+            for (let day = 1; day <= 5; day++) {
+                data[`oid_general_day_${day}`] = `${instance}.${location}.ForecastDaily.Day_${day}.date`;
+                data[`oid_rain_${cnt}`] = `${instance}.${location}.ForecastDaily.Day_${day}.Rain`;
+                data[`oid_temp_max_${cnt}`] = `${instance}.${location}.ForecastDaily.Day_${day}.Temperature_Max`;
+                data[`oid_temp_min_${cnt}`] = `${instance}.${location}.ForecastDaily.Day_${day}.Temperature_Min`;
                 cnt++;
             }
-            //}
-
         } else {
-            console.log(`datastructures: unknown data structure${data["datastructure"]}`);
+            data["oid_general_day_1"] = `${instance}.${location}.ForecastDaily.Day_1.date`;
+            for (let period = 1; period <= 24; period++) {
+                data[`oid_rain_${cnt}`] = `${instance}.${location}.ForecastHourly.Hour_${period}.rain`;
+                data[`oid_temp_max_${cnt}`] = `${instance}.${location}.ForecastHourly.Hour_${period}.temperature`;
+                data[`oid_cloud_${cnt}`] = `${instance}.${location}.ForecastHourly.Hour_${period}.clouds`;
+                data[`oid_time_${cnt}`] = `${instance}.${location}.ForecastHourly.Hour_${period}.end`;
+                cnt++;
+            }
         }
-    } else if (data["instance"].includes("weatherunderground")) {
+    } else if (adapter === "weatherunderground") {
         if (data["datastructure"] !== "forecast" && data["datastructure"] !== "forecastHourly" && data["datastructure"] !== "forecastPeriod") {
             data["datastructure"] = "forecastHourly";
-        } 
+        }
 
         if (data["datastructure"] === "forecast") {
-            for (let d = 0; d < 6; d++) {
-                // todo
+            for (let day = 0; day < 6; day++) {
                 console.log("data[datastructure] = forecast not yet implemented");
             }
         } else if (data["datastructure"] === "forecastHourly") {
-            for (let h = 0; h < 36; h++) {
-                // weatherunderground.0.forecastHourly.1h.precipitationChance
-                data[`oid_rain_${cnt}`] = `weatherunderground.0.forecastHourly.${h}h.precipitation`;
-                // weatherunderground.0.forecastHourly.1h.temp
-                data[`oid_temp_max_${cnt}`] = `weatherunderground.0.forecastHourly.${h}h.temp`;
-                data[`oid_temp_min_${cnt}`] = "";
-                // weatherunderground.0.forecastHourly.1h.sky
-                data[`oid_cloud_${cnt}`] = `weatherunderground.0.forecastHourly.${h}h.sky`;
-                // weatherunderground.0.forecastHourly.1h.time
-                data["oid_time_" + cnt] = `weatherunderground.0.forecastHourly.${h}h.time`;
-                // weatherunderground.0.forecastHourly.1h.precipitationChance
-                data[`oid_chancerain_${cnt}`] = `weatherunderground.0.forecastHourly.${h}h.precipitationChance`;
+            for (let hour = 0; hour < 36; hour++) {
+                data[`oid_rain_${cnt}`] = `weatherunderground.0.forecastHourly.${hour}h.precipitation`;
+                data[`oid_temp_max_${cnt}`] = `weatherunderground.0.forecastHourly.${hour}h.temp`;
+                data[`oid_cloud_${cnt}`] = `weatherunderground.0.forecastHourly.${hour}h.sky`;
+                data[`oid_time_${cnt}`] = `weatherunderground.0.forecastHourly.${hour}h.time`;
+                data[`oid_chancerain_${cnt}`] = `weatherunderground.0.forecastHourly.${hour}h.precipitationChance`;
                 cnt++;
             }
         } else if (data["datastructure"] === "forecastPeriod") {
-            for (let p = 0; p < 12; p++) {
-                // todo
+            for (let period = 0; period < 12; period++) {
                 console.log("data[datastructure] = forecastPeriod not yet implemented");
             }
         } else {
             console.log(`datastructures: unknown data structure ${data["datastructure"]}`);
         }
-    } else {
-        //do nothing
+    } else if (adapter === "brightsky") {
+        if (data["datastructure"] !== "ForecastDaily" && data["datastructure"] !== "ForecastHourly") {
+            data["datastructure"] = "ForecastDaily";
+        }
+
+        const isDaily = data["datastructure"] === "ForecastDaily";
+        const branch = isDaily ? "daily" : "hourly";
+        const limit = isDaily ? maxDays : 24;
+        const availableSlots = await countBrightskySlots(socket, instance, branch, limit);
+
+        for (let slot = 0; slot < availableSlots; slot++) {
+            const index = slot.toString().padStart(2, "0");
+            const forecast = `${instance}.${branch}.${index}`;
+            data[`oid_rain_${cnt}`] = `${forecast}.precipitation`;
+            data[`oid_temp_max_${cnt}`] = `${forecast}.${isDaily ? "temperature_max" : "temperature"}`;
+            data[`oid_temp_min_${cnt}`] = isDaily ? `${forecast}.temperature_min` : "";
+            data[`oid_cloud_${cnt}`] = `${forecast}.cloud_cover`;
+            data[`oid_time_${cnt}`] = `${forecast}.timestamp`;
+            data[`oid_chancerain_${cnt}`] = `${forecast}.precipitation_probability`;
+            if (isDaily) {
+                data[`oid_general_day_${cnt}`] = `${forecast}.timestamp`;
+            }
+            cnt++;
+        }
     }
-
-    // todo überflüssige OID"s löschen
-
-    console.log(`!!! OID to delete, used ${cnt} length (todo) !!!` );
 
     changeData(data);
 };
@@ -256,7 +275,7 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
 
         let cnt = 1;
 
-        const max_days = 5;
+        const max_days = 7;
         const max_periods = 24;
 
         /* das geht so nicht
@@ -289,7 +308,7 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
         // }
 
 
-        //mit v4.x haben wir max 5 Tage
+        // Keep fields for up to seven daily forecast slots.
         for (let d = 1; d <= max_days; d++) {
             oid_general_fields.push({
                 name: `oid_general_day_${d}`,    // name in data structure
@@ -373,6 +392,7 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
                             name: "instance",    // name in data structure
                             label: "instance", // translated field label
                             type: "instance",
+                            adapter: ["daswetter", "weatherunderground", "brightsky"].join(","),
                             default: "daswetter.0",
                             onChange: setDataStructures,
                         },
@@ -381,8 +401,7 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
                             label: "oidlocation", // translated field label
                             type: "id",
                             default: "daswetter.0.location_1.Location",
-                            //only available with DasWetter
-                            hidden: "!!data.instance.includes('weatherunderground')",
+                            hidden: "!data.instance || !data.instance.includes('daswetter')",
                             tooltip: "OID if DP where location is available. If not set, location name is not shown"
                         },
                         {
@@ -404,8 +423,7 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
 
 
 
-                            //only available with DasWetter
-                            hidden: "!!data.instance.includes('weatherunderground')"
+                            hidden: "!data.instance || !data.instance.includes('daswetter')"
                         },
                         {
                             name: "headline_color",    // name in data structure
@@ -706,6 +724,10 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
         return obj[key] as string;
     }
 
+    getRainUnit(): string {
+        return this.state.rxData["instance"].toLowerCase().includes("brightsky")
+            && this.state.rxData["datastructure"] === "ForecastHourly" ? "mm/h" : "mm";
+    }
 
     getOption1(): echarts.EChartsOption {
         console.log("getOption1 ");
@@ -715,6 +737,8 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
             weatherData = this.getWeatherDataDasWetter();
         } else if (this.state.rxData["instance"].includes("weatherunderground")) {
             weatherData = this.getWeatherDataWU();
+        } else if (this.state.rxData["instance"].includes("brightsky")) {
+            weatherData = this.getWeatherDataBrightsky();
         }
         let content: echarts.EChartsOption = {}
 
@@ -789,7 +813,7 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
                     max: RainMax,
                     axisLabel: {
                         color: this.state.rxData["rain_axislablecolor"] || "blue",
-                        formatter: "{value} mm",
+                        formatter: "{value} " + this.getRainUnit(),
                     },
                 });
 
@@ -801,7 +825,7 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
                     color: this.state.rxData["rain_color"] || "blue",
                     yAxisIndex: cnt,
                     tooltip: {
-                        valueFormatter: (value: OptionDataValue | OptionDataValue[]) => `${Number(value)} mm`,
+                        valueFormatter: (value: OptionDataValue | OptionDataValue[]) => `${Number(value)} ${this.getRainUnit()}`,
                     },
                 });
                 cnt++;
@@ -1032,6 +1056,8 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
             weatherData = this.getWeatherDataDasWetter();
         } else if (this.state.rxData["instance"].includes("weatherunderground")) {
             weatherData = this.getWeatherDataWU();
+        } else if (this.state.rxData["instance"].includes("brightsky")) {
+            weatherData = this.getWeatherDataBrightsky();
         }
 
         let content: echarts.EChartsOption = {}
@@ -1082,7 +1108,7 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
                     max: RainMax,
                     axisLabel: {
                         color: this.state.rxData["rain_axislablecolor"] || "blue",
-                        formatter: "{value} mm",
+                        formatter: "{value} " + this.getRainUnit(),
                     },
                 });
 
@@ -1094,7 +1120,7 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
                     color: this.state.rxData["rain_color"] || "blue",
                     yAxisIndex: cnt,
                     tooltip: {
-                        valueFormatter: (value: OptionDataValue | OptionDataValue[]) => `${Number(value)} mm`,
+                        valueFormatter: (value: OptionDataValue | OptionDataValue[]) => `${Number(value)} ${this.getRainUnit()}`,
                     },
                 });
                 cnt++;
@@ -1224,6 +1250,86 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
             console.log("weatherData is null");
         }
         return content;
+    }
+
+    getWeatherDataBrightsky(): WeatherData {
+        const isDaily = this.state.rxData["datastructure"] === "ForecastDaily";
+        const maxSlots = isDaily ? 7 : 24;
+        const rainData: [Date, number][] = [];
+        const tempmaxData: [Date, number][] = [];
+        const tempminData: [Date, number][] = [];
+        const cloudData: [Date, number][] = [];
+
+        let tempMin = 20;
+        let tempMax = 5;
+        let rainMax = 1;
+
+        for (let slot = 1; slot <= maxSlots; slot++) {
+            const timeKey = `oid_time_${slot}` as keyof StaticRxData;
+            const timeOid = this.getOid(this.state.rxData, timeKey);
+            if (!timeOid) {
+                continue;
+            }
+            const timeValue = this.state.values[`${timeOid}.val`];
+            if (typeof timeValue !== "string" && typeof timeValue !== "number") {
+                continue;
+            }
+            const date = new Date(timeValue);
+            if (Number.isNaN(date.getTime())) {
+                continue;
+            }
+
+            const readNumber = (field: "rain" | "temp_max" | "temp_min" | "cloud"): number | null => {
+                const key = `oid_${field}_${slot}` as keyof StaticRxData;
+                const oid = this.getOid(this.state.rxData, key);
+                const value = oid ? this.state.values[`${oid}.val`] : undefined;
+                return typeof value === "number" && Number.isFinite(value) ? value : null;
+            };
+
+            const rain = readNumber("rain");
+            const tempMaxValue = readNumber("temp_max");
+            const tempMinValue = readNumber("temp_min");
+            const clouds = readNumber("cloud");
+
+            if (rain !== null) {
+                rainMax = Math.max(rainMax, rain);
+                if (this.state.rxData["rain_visible"] === true) {
+                    rainData.push([date, rain]);
+                }
+            }
+            if (tempMaxValue !== null) {
+                tempMin = Math.min(tempMin, tempMaxValue);
+                tempMax = Math.max(tempMax, tempMaxValue);
+                if (this.state.rxData["temperature_visible"] === true) {
+                    tempmaxData.push([date, tempMaxValue]);
+                }
+            }
+            if (tempMinValue !== null) {
+                tempMin = Math.min(tempMin, tempMinValue);
+                tempMax = Math.max(tempMax, tempMinValue);
+                if (this.state.rxData["temperature_visible"] === true) {
+                    tempminData.push([date, tempMinValue]);
+                }
+            }
+            if (clouds !== null && this.state.rxData["clouds_visible"] === true) {
+                cloudData.push([date, this.state.rxData["sun_or_cloud"] === "sun" ? 100 - clouds : clouds]);
+            }
+        }
+
+        return {
+            rain: rainData,
+            tempmax: tempmaxData,
+            tempmin: tempminData,
+            clouds: cloudData,
+            minMax: {
+                RainMin: 0,
+                RainMax: Math.ceil(rainMax),
+                TempMin: Math.floor(tempMin),
+                TempMax: Math.ceil(tempMax),
+                CloudMin: 0,
+                CloudMax: 100,
+            },
+        };
     }
 
     getWeatherDataWU(): WeatherData {

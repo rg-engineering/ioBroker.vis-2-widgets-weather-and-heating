@@ -403,6 +403,12 @@
 
   "InformMyLandlordWidgetWidget": "Inform My Landlord Widget",
   "vis_2_widgets-InformMyLandlord": "Inform My Landlord Widget",
+  "vis_2_widgets-RoomSelector": "Room Selector",
+  "oidvalues": "Room list OID",
+  "oidselectedroom": "Selected room OID",
+  "Room": "Room",
+  "Select a room": "Select a room",
+  "No rooms available": "No rooms available",
   "MessageType": "Message Type",
   "email": "Email",
   "whatsapp": "WhatsApp",

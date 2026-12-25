@@ -15,6 +15,7 @@ const styles: Record<string, CSSProperties> = {
         justifyContent: "center",
         alignItems: "center",
         width: "100%",
+        minWidth: 180,
         overflow: "hidden",
     },
     inlineRow: {
@@ -117,13 +118,13 @@ export default class RoomSelectorWidget extends Generic<StaticRxData, VisRxWidge
                     select
                     fullWidth
                     size="small"
-                    label="Room"
+                    label={Generic.t("Room")}
                     value={selectedRoom}
                     disabled={this.props.editMode || rooms.length === 0 || !selectedRoomOid}
                     onChange={event => this.onRoomChange(event.target.value)}
                 >
                     <MenuItem value="" disabled>
-                        {rooms.length > 0 ? "Select a room" : "No rooms available"}
+                        {rooms.length > 0 ? Generic.t("Select a room") : Generic.t("No rooms available")}
                     </MenuItem>
                     {rooms.map(room => <MenuItem key={room} value={room}>{room}</MenuItem>)}
                 </TextField>

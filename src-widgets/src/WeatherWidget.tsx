@@ -392,7 +392,7 @@ export default class WeatherWidget extends Generic<StaticRxData, StaticState> {
                             name: "instance",    // name in data structure
                             label: "instance", // translated field label
                             type: "instance",
-                            adapter: ["daswetter", "weatherunderground", "brightsky"].join(","),
+                            adapters: ["daswetter", "weatherunderground", "brightsky"].join(","),
                             default: "daswetter.0",
                             onChange: setDataStructures,
                         },

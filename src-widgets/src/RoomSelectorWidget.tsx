@@ -5,35 +5,27 @@ import type {
     VisRxWidgetState,
 } from '@iobroker/types-vis-2';
 import Generic from "./Generic";
-import { MenuItem, TextField } from "@mui/material";
+import { MenuItem, TextField, InputLabel } from "@mui/material";
 import { getSelectedRoom, parseRooms, writeSelectedRoom } from "./RoomSelectorLogic";
 
 const styles: Record<string, CSSProperties> = {
     cardContent: {
         flex: 1,
         display: "block",
-        justifyContent: "center",
-        alignItems: "center",
         width: "100%",
         minWidth: 180,
-        overflow: "hidden",
+        overflow: "visible",
+        boxSizing: "border-box",
     },
     inlineRow: {
         display: "flex",
-        flexDirection: "column",
-        gap: 4,
-        alignItems: "stretch",
+        gap: 8,
+        alignItems: "center",
         justifyContent: "center",
         width: "100%",
-    },
-    roomLabel: {
-        textAlign: "left",
-        fontSize: 12,
-        lineHeight: "16px",
-        paddingLeft: 2,
-        overflow: "hidden",
-        textOverflow: "ellipsis",
-        whiteSpace: "nowrap",
+        overflow: "visible",
+        paddingTop: 8,
+        boxSizing: "border-box",
     },
 };
 
@@ -122,29 +114,37 @@ export default class RoomSelectorWidget extends Generic<StaticRxData, VisRxWidge
             : undefined;
         const selectedRoom = getSelectedRoom(rooms, selectedRoomValue);
 
-        return <div style={styles.cardContent}>
-            <div style={styles.inlineRow}>
-                <div style={styles.roomLabel}>{Generic.t("Room")}</div>
-                <TextField
-                    select
-                    fullWidth
-                    variant="outlined"
-                    size="small"
-                    value={selectedRoom}
-                    disabled={this.props.editMode || rooms.length === 0 || !selectedRoomOid}
-                    onChange={event => this.onRoomChange(event.target.value)}
-                    sx={{
-                        "& .MuiOutlinedInput-root": { height: 40 },
-                        "& .MuiSelect-select": { display: "flex", alignItems: "center", paddingTop: 8, paddingBottom: 8 },
-                    }}
-                >
-                    <MenuItem value="" disabled>
-                        {rooms.length > 0 ? Generic.t("Select a room") : Generic.t("No rooms available")}
-                    </MenuItem>
-                    {rooms.map(room => <MenuItem key={room} value={room}>{room}</MenuItem>)}
-                </TextField>
+        return (
+            <div style={styles.cardContent}>
+                <div style={styles.inlineRow}>
+                    <TextField
+                        select
+                        variant="outlined"
+                        size="small"
+                        label={Generic.t("Room")}
+                        value={selectedRoom}
+                        disabled={
+                            this.props.editMode ||
+                            rooms.length === 0 ||
+                            !selectedRoomOid
+                        }
+                        onChange={event => this.onRoomChange(event.target.value)}
+                    >
+                        <MenuItem value="" disabled>
+                            {rooms.length > 0
+                                ? Generic.t("Select a room")
+                                : Generic.t("No rooms available")}
+                        </MenuItem>
+
+                        {rooms.map(room => (
+                            <MenuItem key={room} value={room}>
+                                {room}
+                            </MenuItem>
+                        ))}
+                    </TextField>
+                </div>
             </div>
-        </div>;
+        );
     }
 
     renderWidgetBody(props: RxRenderWidgetProps): React.JSX.Element | React.JSX.Element[] | null {

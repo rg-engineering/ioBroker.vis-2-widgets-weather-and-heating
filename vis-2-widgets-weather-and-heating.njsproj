@@ -80,6 +80,7 @@
     <Content Include="src-widgets\public\img\vis-widget-HeatingRoomsOverview.png" />
     <Content Include="src-widgets\public\img\vis-widget-heatingtimeschedule.png" />
     <Content Include="src-widgets\public\img\vis-widget-HeatingWindowStatusOverview.png" />
+    <Content Include="src-widgets\public\img\vis-widget-InformMyLandlord.svg" />
     <Content Include="src-widgets\public\img\vis-widget-SourceAnalytics2WeeksBarGraph.png" />
     <Content Include="src-widgets\public\img\vis-widget-weatherday.png" />
     <Content Include="src-widgets\public\img\vis-widget-weather.png" />

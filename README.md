@@ -93,6 +93,8 @@ Based on [Pittini's](https://github.com/Pittini/iobroker-heatingcontrol-vis) pro
 ### Window Status Overview 
 ![vis-widget-HeatingWindowStatusOverview.png](./doc/vis-widget-HeatingWindowStatusOverview.png)
 
+### Inform my landlord
+The widget can send a message through an Email, Telegram, WhatsApp CallMeBot, Signal CallMeBot, or Pushbullet instance. Configure the matching adapter instance in the widget and configure its recipient in that adapter's settings. The selected priority is included in the email subject, message text, or Pushbullet title. Pushbullet reports that a message was submitted to its adapter; it cannot confirm remote delivery.
 
 ## Changelog
 <!--

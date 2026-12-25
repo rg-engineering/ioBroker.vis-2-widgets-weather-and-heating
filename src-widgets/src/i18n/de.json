@@ -412,5 +412,14 @@
   "without_card": "ohne Karte",
   "x_axis": "X-Achse",
   "xaxis_axisLabel_formatstring": "X-Achsen-Beschriftungsformatzeichenfolge",
-  "xaxis_color": "Farbe der X-Achse"
+  "xaxis_color": "Farbe der X-Achse",
+  "emptyMessage": "Gib vor dem Senden eine Nachricht ein.",
+  "invalidMessageType": "Wähle einen unterstützten Nachrichtentyp aus.",
+  "invalidPriority": "Wähle eine gültige Priorität aus.",
+  "invalidInstance": "Wähle eine zum Nachrichtentyp passende Instanz aus.",
+  "disabledInstance": "Die ausgewählte Adapterinstanz ist deaktiviert.",
+  "inactiveInstance": "Die ausgewählte Adapterinstanz läuft nicht.",
+  "sendSuccess": "Nachricht erfolgreich gesendet.",
+  "sendSubmitted": "Nachricht an Pushbullet übergeben; die Zustellung ist nicht bestätigt.",
+  "sendFailed": "Die Nachricht konnte nicht gesendet werden."
 }

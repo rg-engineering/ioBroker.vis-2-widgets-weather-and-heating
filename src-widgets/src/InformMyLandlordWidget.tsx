@@ -7,19 +7,8 @@ import type {
     VisRxWidgetProps,
     VisRxWidgetState,
 } from '@iobroker/types-vis-2';
-//import type { LegacyConnection } from '@iobroker/adapter-react-v5';
 import Generic from "./Generic";
-
-
-
-
-
-
-import {
-    TextField,
-    Button,
-    MenuItem
-} from "@mui/material";
+import { Alert, Button, MenuItem, Snackbar, TextField } from "@mui/material";
 
 const styles: Record<string, CSSProperties> = {
     cardContent: {
@@ -43,15 +32,37 @@ interface StaticRxData {
     noCard: boolean;
     instance: string;
     MessageType: string;
+}
 
+type MessageType = "email" | "telegram" | "whatsapp" | "signal" | "pushbullet";
+type Priority = "information" | "important" | "urgent";
+type SendStatus = { severity: "success" | "error"; text: string } | null;
+
+const ADAPTERS: Record<MessageType, string> = {
+    email: "email",
+    telegram: "telegram",
+    whatsapp: "whatsapp-cmb",
+    signal: "signal-cmb",
+    pushbullet: "pushbullet",
+};
+
+function isMessageType(value: string): value is MessageType {
+    return Object.prototype.hasOwnProperty.call(ADAPTERS, value);
+}
+
+function isPriority(value: string): value is Priority {
+    return value === "information" || value === "important" || value === "urgent";
 }
 
 interface StaticState extends VisRxWidgetState {
     showDialog: number | null;
     objects: { common: ioBroker.StateCommon; _id: string; isChart: boolean }[];
+    sending?: boolean;
+    sendStatus?: SendStatus;
 }
 
 export default class InformMyLandlordWidget extends Generic<StaticRxData, StaticState> {
+    private isSending = false;
     private readonly refCardContent: React.RefObject<HTMLDivElement | null> = React.createRef();
     private lastRxData: string | undefined;
     private updateTimeout: ReturnType<typeof setTimeout> | undefined;
@@ -100,6 +111,10 @@ export default class InformMyLandlordWidget extends Generic<StaticRxData, Static
                                     label: "Email"
                                 },
                                 {
+                                    value: "telegram",
+                                    label: "Telegram"
+                                },
+                                {
                                     value: "whatsapp",
                                     label: "WhatsApp"
                                 },
@@ -110,10 +125,6 @@ export default class InformMyLandlordWidget extends Generic<StaticRxData, Static
                                 {
                                     value: "pushbullet",
                                     label: "Pushbullet"
-                                },
-                                {
-                                    value: "jira",
-                                    label: "Jira"
                                 },
                             ],
                             default: "email",
@@ -138,7 +149,7 @@ export default class InformMyLandlordWidget extends Generic<StaticRxData, Static
 
                 
             ],
-            visPrev: "widgets/vis-2-widgets-weather-and-heating/img/vis-widget-InformMyLandlord.png",
+            visPrev: "widgets/vis-2-widgets-weather-and-heating/img/vis-widget-InformMyLandlord.svg",
         };
     }
 
@@ -150,80 +161,139 @@ export default class InformMyLandlordWidget extends Generic<StaticRxData, Static
 
 
     onSend = async (): Promise<void> => {
-        const message = this.messageInputRef.current ? (this.messageInputRef.current as HTMLInputElement).value : "";
-        const priority = this.priorityInputRef.current ? (this.priorityInputRef.current as HTMLInputElement).value : "information";
-        console.log(`InformMyLandlordWidget: Send clicked, priority: ${priority}, message: ${message} with MessageType: ${this.state.rxData["MessageType"]} to instance: ${this.state.rxData["instance"]}`);
-
-
-        if (this.state.rxData["MessageType"] == "email" && this.state.rxData["instance"].startsWith("email.")) {
-            const result = await this.props.context.socket.sendTo(this.state.rxData["instance"], "send", message);
-            console.log(`InformMyLandlordWidget: Email send result: ${JSON.stringify(result)}`);
-        } else if (this.state.rxData["MessageType"] == "whatsapp") {
-            console.log(`InformMyLandlordWidget: whatsapp not implemented yet`);
-        } else if (this.state.rxData["MessageType"] == "signal") {
-            console.log(`InformMyLandlordWidget: signal not implemented yet`);
-        } else if (this.state.rxData["MessageType"] == "pushbullet") {
-            console.log(`InformMyLandlordWidget: pushbullet not implemented yet`);
-        } else if (this.state.rxData["MessageType"] == "jira") {
-            console.log(`InformMyLandlordWidget: jira not implemented yet`);
-        } else {
-            console.log(`InformMyLandlordWidget: unknown MessageType: ${this.state.rxData["MessageType"]} or wrong instance: ${this.state.rxData["instance"]}`);
+        if (this.isSending) {
+            return;
         }
-    }
 
+        this.isSending = true;
+        this.setState({ sending: true, sendStatus: null });
+        try {
+            const message = this.messageInputRef.current?.value.trim() || "";
+            const messageType = this.state.rxData.MessageType;
+            const instance = this.state.rxData.instance?.trim() || "";
+            const priorityValue = this.priorityInputRef.current?.value || "information";
 
+            if (!message) {
+                throw new Error(Generic.t("emptyMessage"));
+            }
+            if (!isMessageType(messageType)) {
+                throw new Error(Generic.t("invalidMessageType"));
+            }
+            if (!isPriority(priorityValue)) {
+                throw new Error(Generic.t("invalidPriority"));
+            }
+
+            const adapter = ADAPTERS[messageType];
+            if (!instance.startsWith(`${adapter}.`)) {
+                throw new Error(Generic.t("invalidInstance"));
+            }
+
+            const instanceId = `system.adapter.${instance}`;
+            const instanceObject = await this.props.context.socket.getObject(instanceId);
+            if (!instanceObject || instanceObject.type !== "instance") {
+                throw new Error(Generic.t("invalidInstance"));
+            }
+            if (instanceObject.common.enabled === false) {
+                throw new Error(Generic.t("disabledInstance"));
+            }
+
+            const alive = await this.props.context.socket.getState(`${instanceId}.alive`);
+            if (!alive || alive.val !== true) {
+                throw new Error(Generic.t("inactiveInstance"));
+            }
+
+            const priorityLabel = Generic.t(priorityValue);
+            const textWithPriority = `[${priorityLabel}] ${message}`;
+            let payload: Record<string, string | boolean>;
+            if (messageType === "email") {
+                payload = { subject: `[${priorityLabel}] ioBroker`, text: message };
+            } else if (messageType === "pushbullet") {
+                payload = { type: "note", title: `[${priorityLabel}] ioBroker`, message };
+            } else {
+                payload = { text: textWithPriority };
+            }
+
+            if (messageType === "pushbullet") {
+                this.props.context.socket.sendTo(instance, "send", payload).catch((error: unknown) => {
+                    const details = error instanceof Error ? error.message : String(error);
+                    this.setState({ sendStatus: { severity: "error", text: `${Generic.t("sendFailed")}: ${details}` } });
+                });
+                this.setState({ sendStatus: { severity: "success", text: Generic.t("sendSubmitted") } });
+                return;
+            }
+
+            const result = await this.props.context.socket.sendTo(instance, "send", payload);
+            if (result && typeof result === "object" && "error" in result && result.error) {
+                throw new Error(typeof result.error === "string" ? result.error : Generic.t("sendFailed"));
+            }
+
+            this.setState({ sendStatus: { severity: "success", text: Generic.t("sendSuccess") } });
+        } catch (error) {
+            const details = error instanceof Error ? error.message : String(error);
+            this.setState({ sendStatus: { severity: "error", text: `${Generic.t("sendFailed")}: ${details}` } });
+        } finally {
+            this.isSending = false;
+            this.setState({ sending: false });
+        }
+    };
 
     createView(): React.JSX.Element {
+        const status = this.state.sendStatus;
 
-        return <div
-            ref={this.refCardContent}
-            style={styles.cardContent}
-        >
-            <div style={styles.inlineRow}>
-                <TextField
-                    select
-                    inputRef={this.priorityInputRef}
-                    defaultValue="information"
-                    label="Priority"
-                    variant="outlined"
-                    size="small"
-                    style={{ minWidth: 160 }}
-                >
-                    <MenuItem value="information">{Generic.t("information")}</MenuItem>
-                    <MenuItem value="important">{Generic.t("important")}</MenuItem>
-                    <MenuItem value="urgent">{Generic.t("urgent")}</MenuItem>
-                </TextField>
+        return <>
+            <div ref={this.refCardContent} style={styles.cardContent}>
+                <div style={styles.inlineRow}>
+                    <TextField
+                        select
+                        inputRef={this.priorityInputRef}
+                        defaultValue="information"
+                        label={Generic.t("Priority")}
+                        variant="outlined"
+                        size="small"
+                        style={{ minWidth: 160 }}
+                    >
+                        <MenuItem value="information">{Generic.t("information")}</MenuItem>
+                        <MenuItem value="important">{Generic.t("important")}</MenuItem>
+                        <MenuItem value="urgent">{Generic.t("urgent")}</MenuItem>
+                    </TextField>
 
-                <TextField
-                    inputRef={this.messageInputRef}
-                    label="Message"
-                    variant="outlined"
-                    size="small"
-                    fullWidth
-                    multiline
-                    rows={6}
-                />
+                    <TextField
+                        inputRef={this.messageInputRef}
+                        label={Generic.t("Message")}
+                        variant="outlined"
+                        size="small"
+                        fullWidth
+                        multiline
+                        rows={6}
+                    />
 
-
-
-                <Button
-                    variant="contained"
-                    color="primary"
-                    onClick={this.onSend}
-                >
-                    {Generic.t("send")}
-                </Button>
+                    <Button
+                        variant="contained"
+                        color="primary"
+                        onClick={this.onSend}
+                        disabled={Boolean(this.state.sending)}
+                    >
+                        {Generic.t("send")}
+                    </Button>
+                </div>
             </div>
-        </div>;
+            <Snackbar
+                open={Boolean(status)}
+                autoHideDuration={6000}
+                anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+                onClose={() => this.setState({ sendStatus: null })}
+            >
+                {status ? (
+                    <Alert severity={status.severity} variant="filled" onClose={() => this.setState({ sendStatus: null })}>
+                        {status.text}
+                    </Alert>
+                ) : undefined}
+            </Snackbar>
+        </>;
     }
-
-    
 
     renderWidgetBody(props: RxRenderWidgetProps): React.JSX.Element | React.JSX.Element[] | null {
         super.renderWidgetBody(props);
-
-    console.log(`InformMyLandlordWidget values ${JSON.stringify(this.state.values)}`);
-    console.log(`InformMyLandlordWidget rxData ${JSON.stringify(this.state.rxData)}`);
 
         let size;
         if (!this.refCardContent.current) {

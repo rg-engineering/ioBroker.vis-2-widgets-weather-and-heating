@@ -408,11 +408,19 @@
   "whatsapp": "WhatsApp",
   "signal": "Signal",
   "pushbullet": "Pushbullet",
-  "jira": "Jira",
   "information": "Information",
   "important": "Important",
   "urgent": "Urgent",
   "Priority": "Priority",
   "Message": "Message",
-  "send": "Send"
+  "send": "Send",
+  "emptyMessage": "Enter a message before sending.",
+  "invalidMessageType": "Select a supported message type.",
+  "invalidPriority": "Select a valid priority.",
+  "invalidInstance": "Select an instance that matches the message type.",
+  "disabledInstance": "The selected adapter instance is disabled.",
+  "inactiveInstance": "The selected adapter instance is not running.",
+  "sendSuccess": "Message sent successfully.",
+  "sendSubmitted": "Message submitted to Pushbullet; delivery is not confirmed.",
+  "sendFailed": "The message could not be sent."
 }

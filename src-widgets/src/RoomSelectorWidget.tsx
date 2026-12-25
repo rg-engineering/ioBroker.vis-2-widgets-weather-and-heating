@@ -20,10 +20,20 @@ const styles: Record<string, CSSProperties> = {
     },
     inlineRow: {
         display: "flex",
-        gap: 8,
-        alignItems: "center",
+        flexDirection: "column",
+        gap: 4,
+        alignItems: "stretch",
         justifyContent: "center",
         width: "100%",
+    },
+    roomLabel: {
+        textAlign: "left",
+        fontSize: 12,
+        lineHeight: "16px",
+        paddingLeft: 2,
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        whiteSpace: "nowrap",
     },
 };
 
@@ -114,14 +124,19 @@ export default class RoomSelectorWidget extends Generic<StaticRxData, VisRxWidge
 
         return <div style={styles.cardContent}>
             <div style={styles.inlineRow}>
+                <div style={styles.roomLabel}>{Generic.t("Room")}</div>
                 <TextField
                     select
                     fullWidth
+                    variant="outlined"
                     size="small"
-                    label={Generic.t("Room")}
                     value={selectedRoom}
                     disabled={this.props.editMode || rooms.length === 0 || !selectedRoomOid}
                     onChange={event => this.onRoomChange(event.target.value)}
+                    sx={{
+                        "& .MuiOutlinedInput-root": { height: 40 },
+                        "& .MuiSelect-select": { display: "flex", alignItems: "center", paddingTop: 8, paddingBottom: 8 },
+                    }}
                 >
                     <MenuItem value="" disabled>
                         {rooms.length > 0 ? Generic.t("Select a room") : Generic.t("No rooms available")}
